@@ -1,0 +1,171 @@
+openapi: 3.0.3
+info:
+  title: Restaurant API
+  version: 1.0.0
+  description: Laravel restaurant reservation and menu API
+servers:
+  - url: http://localhost:8000/api
+paths:
+  /v1/menu:
+    get:
+      summary: Digital menu
+      tags: [Public]
+      responses:
+        '200':
+          description: Menu items list
+  /v1/restaurant:
+    get:
+      summary: Restaurant info and working hours
+      tags: [Public]
+      responses:
+        '200':
+          description: Restaurant details
+  /v1/availability/check:
+    get:
+      summary: Check slot availability
+      tags: [Public]
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: time
+          in: query
+          required: true
+          schema:
+            type: string
+            example: '19:00'
+        - name: guests_count
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Availability result
+  /v1/availability/slots:
+    get:
+      summary: Hourly slots for a date
+      tags: [Public]
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Slots with capacity
+  /v1/reservations:
+    post:
+      summary: Create reservation
+      tags: [Public]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customer_name, phone, reservation_date, reservation_time, guests_count]
+              properties:
+                customer_name:
+                  type: string
+                phone:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                reservation_date:
+                  type: string
+                  format: date
+                reservation_time:
+                  type: string
+                  example: '19:00'
+                guests_count:
+                  type: integer
+      responses:
+        '201':
+          description: Created
+        '422':
+          description: Validation or capacity error
+  /v1/admin/login:
+    post:
+      summary: Admin login
+      tags: [Admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Token issued
+  /v1/admin/reservations/today:
+    get:
+      summary: Today reservations
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List
+  /v1/admin/reservations:
+    get:
+      summary: List reservations
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, confirmed, cancelled]
+      responses:
+        '200':
+          description: List
+  /v1/admin/reservations/{id}/status:
+    patch:
+      summary: Update reservation status
+      tags: [Admin]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [pending, confirmed, cancelled]
+      responses:
+        '200':
+          description: Updated
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer

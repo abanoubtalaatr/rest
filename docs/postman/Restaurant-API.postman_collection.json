@@ -1,0 +1,307 @@
+{
+	"info": {
+		"_postman_id": "restaurant-api-v1",
+		"name": "Restaurant API",
+		"description": "Laravel Restaurant API — حجوزات، قائمة طعام، ومعلومات المطعم.\n\n**Setup:**\n1. Import this collection\n2. Run `php artisan migrate --seed` and `php artisan serve`\n3. Run **Admin → Login** — يحفظ التوكن تلقائياً في `admin_token`",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000/api"
+		},
+		{
+			"key": "admin_token",
+			"value": ""
+		},
+		{
+			"key": "reservation_id",
+			"value": "1"
+		}
+	],
+	"item": [
+		{
+			"name": "Public",
+			"item": [
+				{
+					"name": "Menu — قائمة الطعام",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/v1/menu"
+					}
+				},
+				{
+					"name": "Restaurant — معلومات المطعم",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/v1/restaurant"
+					}
+				},
+				{
+					"name": "Availability Check — التحقق من الموعد",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/v1/availability/check?date=2026-06-10&time=19:00&guests_count=4",
+							"host": ["{{base_url}}"],
+							"path": ["v1", "availability", "check"],
+							"query": [
+								{
+									"key": "date",
+									"value": "2026-06-10",
+									"description": "Y-m-d"
+								},
+								{
+									"key": "time",
+									"value": "19:00",
+									"description": "H:i"
+								},
+								{
+									"key": "guests_count",
+									"value": "4"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Availability Slots — المواعيد المتاحة",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/v1/availability/slots?date=2026-06-10",
+							"host": ["{{base_url}}"],
+							"path": ["v1", "availability", "slots"],
+							"query": [
+								{
+									"key": "date",
+									"value": "2026-06-10"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Create Reservation — إنشاء حجز",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"customer_name\": \"أحمد محمد\",\n  \"phone\": \"+201234567890\",\n  \"email\": \"ahmed@example.com\",\n  \"reservation_date\": \"2026-06-10\",\n  \"reservation_time\": \"19:00\",\n  \"guests_count\": 4\n}"
+						},
+						"url": "{{base_url}}/v1/reservations"
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const json = pm.response.json();",
+									"    if (json.data && json.data.id) {",
+									"        pm.collectionVariables.set('reservation_id', json.data.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Admin",
+			"item": [
+				{
+					"name": "Login — تسجيل الدخول",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    const json = pm.response.json();",
+									"    if (json.data && json.data.token) {",
+									"        pm.collectionVariables.set('admin_token', json.data.token);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@restaurant.test\",\n  \"password\": \"password\"\n}"
+						},
+						"url": "{{base_url}}/v1/admin/login"
+					}
+				},
+				{
+					"name": "Logout — تسجيل الخروج",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/v1/admin/logout"
+					}
+				},
+				{
+					"name": "Reservations Today — حجوزات اليوم",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": "{{base_url}}/v1/admin/reservations/today"
+					}
+				},
+				{
+					"name": "Reservations List — كل الحجوزات",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/v1/admin/reservations?date=2026-06-10&status=pending",
+							"host": ["{{base_url}}"],
+							"path": ["v1", "admin", "reservations"],
+							"query": [
+								{
+									"key": "date",
+									"value": "2026-06-10",
+									"disabled": true
+								},
+								{
+									"key": "status",
+									"value": "pending",
+									"description": "pending | confirmed | cancelled",
+									"disabled": true
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Update Reservation Status — تغيير الحالة",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"confirmed\"\n}"
+						},
+						"url": "{{base_url}}/v1/admin/reservations/{{reservation_id}}/status"
+					}
+				}
+			]
+		}
+	]
+}
